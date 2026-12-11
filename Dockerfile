@@ -18,7 +18,7 @@ ENV NG_NAGIOS_CONFIG_FILE  ${NAGIOS_HOME}/etc/nagios.cfg
 ENV NG_CGI_DIR             ${NAGIOS_HOME}/sbin
 ENV NG_WWW_DIR             ${NAGIOS_HOME}/share/nagiosgraph
 ENV NG_CGI_URL             /cgi-bin
-ARG NAGIOS_BRANCH=nagios-4.5.14
+ARG NAGIOS_BRANCH=nagios-4.5.15
 ARG NAGIOS_PLUGINS_BRANCH=release-2.5
 ARG NRPE_BRANCH=nrpe-4.2.0
 ARG NCPA_BRANCH=v3.5.1
