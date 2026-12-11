@@ -67,13 +67,32 @@ get_latest_tag() {
 }
 
 get_latest_ubuntu_lts() {
+    local tags_json=""
+    local latest_digest=""
     local lts=""
-    lts="$(curl -fsSL "https://hub.docker.com/v2/repositories/library/ubuntu/tags?page_size=100" 2>/dev/null \
-        | jq -r '.results[].name' \
-        | grep -E '^[0-9]{2}\.04$' \
-        | sort -V \
-        | tail -n1 || true)"
-    echo "${lts:-26.04}"
+    local current=""
+
+    current="$(grep -E '^ARG UBUNTU_VERSION=' Dockerfile 2>/dev/null | cut -d= -f2 || true)"
+    tags_json="$(curl -fsSL "https://hub.docker.com/v2/repositories/library/ubuntu/tags?page_size=100" 2>/dev/null || true)"
+
+    if [[ -n "$tags_json" ]]; then
+        # Docker's official ubuntu:latest always tracks the latest released LTS.
+        # Match its digest against even-year YY.04 tags to avoid odd-year interim
+        # releases (e.g. 27.04) and unreleased development tags.
+        latest_digest="$(printf '%s\n' "$tags_json" | jq -r '.results[] | select(.name == "latest") | .digest // empty' 2>/dev/null | head -n1 || true)"
+        if [[ -z "$latest_digest" ]]; then
+            latest_digest="$(curl -fsSL "https://hub.docker.com/v2/repositories/library/ubuntu/tags/latest" 2>/dev/null | jq -r '.digest // empty' 2>/dev/null || true)"
+        fi
+        if [[ -n "$latest_digest" ]]; then
+            lts="$(printf '%s\n' "$tags_json" | jq -r --arg d "$latest_digest" '
+                .results[]
+                | select(.digest == $d and (.name | test("^[0-9][02468]\\.04$")))
+                | .name
+            ' 2>/dev/null | sort -V | tail -n1 || true)"
+        fi
+    fi
+
+    echo "${lts:-${current:-26.04}}"
 }
 
 if [[ "$SYNC_UPSTREAM" == "true" ]]; then
